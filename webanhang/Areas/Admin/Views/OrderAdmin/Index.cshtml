@@ -1,0 +1,36 @@
+@model IEnumerable<webanhang.Models.Order>
+@{
+    ViewData["Title"] = "Quản lý đơn hàng";
+}
+<h2 class="mt-4">Quản lý đơn hàng</h2>
+<table class="table table-hover">
+    <thead class="thead-dark">
+        <tr>
+            <th>Id</th>
+            <th>Khách hàng</th>
+            <th>Ngày đặt</th>
+            <th>Trạng thái</th>
+            <th>Hành động</th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var o in Model)
+    {
+        <tr>
+            <td>@o.Id</td>
+            <td>@o.CustomerId</td>
+            <td>@o.OrderDate.ToString("dd/MM/yyyy")</td>
+            <td>@o.Status</td>
+            <td>
+                @if (o.Status == webanhang.Data.OrderStatus.Pending)
+                {
+                    <form asp-action="Confirm" method="post" style="display:inline;">
+                        <input type="hidden" name="id" value="@o.Id" />
+                        <button class="btn btn-success btn-sm" type="submit">Xác nhận</button>
+                    </form>
+                }
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>

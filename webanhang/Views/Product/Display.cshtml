@@ -1,0 +1,158 @@
+@model webanhang.Models.Product
+@{
+    ViewData["Title"] = Model.Name;
+    string Placeholder = "https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=800&auto=format&fit=crop";
+    var mainImg = string.IsNullOrEmpty(Model.ImageUrl) ? Placeholder : Model.ImageUrl;
+}
+
+<nav class="shop-breadcrumb" aria-label="breadcrumb">
+    <a asp-controller="Home" asp-action="Index"><i class="bi bi-house-door"></i> Trang chủ</a>
+    <i class="bi bi-chevron-right"></i>
+    <a asp-action="Index">Sản phẩm</a>
+    <i class="bi bi-chevron-right"></i>
+    <span>@Model.Name</span>
+</nav>
+
+<div class="detail-page glass-panel">
+    <div class="detail-grid">
+        <!-- Gallery -->
+        <div>
+            <div class="gallery-main">
+                <img id="mainProductImage" src="@mainImg" alt="@Model.Name"
+                     onerror="this.src='@Placeholder'" />
+            </div>
+            <div class="gallery-thumbs">
+                <div class="gallery-thumb active" onclick="switchImage('@mainImg', this)">
+                    <img src="@mainImg" alt="Ảnh chính" onerror="this.src='@Placeholder'" />
+                </div>
+                @if (Model.Images != null)
+                {
+                    @foreach (var alt in Model.Images)
+                    {
+                        <div class="gallery-thumb" onclick="switchImage('@alt.Url', this)">
+                            <img src="@alt.Url" alt="Ảnh phụ" />
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+
+        <!-- Info -->
+        <div class="detail-info">
+            <span class="badge bg-primary px-3 py-2 rounded-pill mb-2 detail-category-badge">
+                @ViewBag.CategoryName
+            </span>
+
+            <h1 class="detail-title">@Model.Name</h1>
+
+            <div class="detail-rating">
+                <span class="detail-stars">
+                    @{
+                        var avgRating = Model.Reviews != null && Model.Reviews.Any() 
+                            ? Model.Reviews.Average(r => r.Rating) 
+                            : 0;
+                        var fullStars = (int)Math.Floor(avgRating);
+                        var hasHalfStar = avgRating - fullStars >= 0.5;
+                        
+                        for (int i = 0; i < fullStars; i++)
+                        {
+                            <i class="bi bi-star-fill"></i>
+                        }
+                        if (hasHalfStar)
+                        {
+                            <i class="bi bi-star-half"></i>
+                        }
+                        for (int i = fullStars + (hasHalfStar ? 1 : 0); i < 5; i++)
+                        {
+                            <i class="bi bi-star"></i>
+                        }
+                    }
+                </span>
+                <span>@avgRating.ToString("F1")</span>
+                <span class="text-muted">|</span>
+                <span class="text-muted">@Model.SoldCount đã bán</span>
+            </div>
+
+            <div class="detail-price-block">
+                <div class="product-detail-price">@Model.Price.ToString("#,##0")₫</div>
+            </div>
+
+            <div class="detail-promos">
+                <div class="detail-promo-row">
+                    <span class="detail-promo-label">Vận chuyển</span>
+                    <span class="detail-promo-value text-success"><i class="bi bi-truck"></i> Freeship toàn quốc</span>
+                </div>
+                <div class="detail-promo-row">
+                    <span class="detail-promo-label">Bảo hành</span>
+                    <span class="detail-promo-value">12 tháng chính hãng</span>
+                </div>
+            </div>
+
+            <div class="detail-qty-row">
+                <span class="detail-qty-label">Số lượng</span>
+                <div class="qty-control">
+                    <button type="button" class="qty-btn" onclick="changeQty(-1)">−</button>
+                    <input type="number" id="qtyInput" value="1" min="1" max="99" readonly />
+                    <button type="button" class="qty-btn" onclick="changeQty(1)">+</button>
+                </div>
+                <span class="text-muted small">@((Model.Id * 3 + 7) % 50 + 10) sản phẩm có sẵn</span>
+            </div>
+
+            <div class="detail-actions">
+                <button type="button" class="btn-premium btn-premium-secondary btn-cart-add flex-grow-1"
+                        data-product-id="@Model.Id"
+                        data-product="@Model.Name"
+                        data-product-price="@Model.Price"
+                        data-product-image="@mainImg">
+                    <i class="bi bi-cart-plus"></i> Thêm vào giỏ
+                </button>
+                <button type="button" class="btn-premium btn-premium-primary flex-grow-1 btn-buy-now"
+                        data-product-id="@Model.Id"
+                        data-product="@Model.Name"
+                        data-product-price="@Model.Price"
+                        data-product-image="@mainImg">
+                    Mua ngay
+                </button>
+            </div>
+
+            <div class="detail-admin-actions">
+                @if (User.IsInRole(webanhang.Models.SD.Role_Admin))
+                {
+                    <a asp-area="Admin" asp-controller="Product" asp-action="Update" asp-route-id="@Model.Id" class="btn-premium btn-premium-secondary text-decoration-none">
+                        <i class="bi bi-pencil-square"></i> Sửa
+                    </a>
+                    <a asp-area="Admin" asp-controller="Product" asp-action="Delete" asp-route-id="@Model.Id" class="btn-premium btn-premium-danger text-decoration-none">
+                        <i class="bi bi-trash3"></i> Xóa
+                    </a>
+                }
+                <a asp-action="Index" class="btn-premium btn-premium-secondary text-decoration-none ms-auto">
+                    <i class="bi bi-arrow-left"></i> Quay lại
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <hr class="detail-divider" />
+
+    <div class="detail-description">
+        <h3><i class="bi bi-card-text"></i> Mô tả sản phẩm</h3>
+        <p class="product-detail-desc">@Model.Description</p>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function switchImage(imgSrc, thumbnailEl) {
+            document.getElementById('mainProductImage').src = imgSrc;
+            document.querySelectorAll('.gallery-thumb').forEach(t => t.classList.remove('active'));
+            thumbnailEl.classList.add('active');
+        }
+        function changeQty(delta) {
+            const input = document.getElementById('qtyInput');
+            let v = parseInt(input.value) + delta;
+            if (v < 1) v = 1;
+            if (v > 99) v = 99;
+            input.value = v;
+        }
+    </script>
+}

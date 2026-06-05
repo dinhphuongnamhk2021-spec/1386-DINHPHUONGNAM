@@ -1,0 +1,163 @@
+@model webanhang.Models.Product
+@{
+    ViewData["Title"] = "Chỉnh sửa sản phẩm";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-10 col-xl-8">
+        <div class="glass-panel">
+            <div class="d-flex align-items-center gap-3 mb-4">
+                <a asp-action="Index" class="btn-premium btn-premium-secondary" style="padding: 0.5rem 0.75rem;">
+                    <i class="bi bi-arrow-left"></i>
+                </a>
+                <h2 class="mb-0 page-title-gradient" style="font-size: 1.5rem;">Chỉnh Sửa Sản Phẩm</h2>
+            </div>
+            
+            <form asp-action="Update" method="post" enctype="multipart/form-data">
+                <input type="hidden" asp-for="Id" />
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3" style="font-size: 0.9rem; font-weight: 600;"></div>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group-premium">
+                            <label asp-for="Name" class="form-label-premium">Tên sản phẩm</label>
+                            <input asp-for="Name" class="form-control form-control-premium w-100" />
+                            <span asp-validation-for="Name" class="text-danger" style="font-size: 0.85rem;"></span>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group-premium">
+                            <label asp-for="Price" class="form-label-premium">Giá bán (VND)</label>
+                            <input asp-for="Price" type="number" class="form-control form-control-premium w-100" />
+                            <span asp-validation-for="Price" class="text-danger" style="font-size: 0.85rem;"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group-premium">
+                    <label asp-for="CategoryId" class="form-label-premium">Danh mục</label>
+                    <select asp-for="CategoryId" asp-items="ViewBag.Categories" class="form-control form-control-premium w-100"></select>
+                    <span asp-validation-for="CategoryId" class="text-danger" style="font-size: 0.85rem;"></span>
+                </div>
+
+                <div class="form-group-premium">
+                    <label asp-for="Description" class="form-label-premium">Mô tả sản phẩm</label>
+                    <textarea asp-for="Description" rows="4" class="form-control form-control-premium w-100"></textarea>
+                    <span asp-validation-for="Description" class="text-danger" style="font-size: 0.85rem;"></span>
+                </div>
+
+                <div class="row mt-4">
+                    <!-- Main Product Image -->
+                    <div class="col-md-6">
+                        <div class="form-group-premium">
+                            <label class="form-label-premium">Thay đổi hình ảnh chính</label>
+                            
+                            @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                            {
+                                <div class="mb-3">
+                                    <p class="small text-muted mb-1">Ảnh hiện tại:</p>
+                                    <div class="preview-img-box" style="width: 100px; height: 100px;">
+                                        <img src="@Model.ImageUrl" alt="Current image" />
+                                    </div>
+                                </div>
+                            }
+                            
+                            <div class="file-upload-wrapper">
+                                <i class="bi bi-cloud-arrow-up-fill file-upload-icon"></i>
+                                <p class="mb-1" style="font-weight: 600; font-size: 0.9rem;">Chọn ảnh mới</p>
+                                <p class="text-muted small mb-0">Hỗ trợ JPG, PNG, WEBP (Tối đa 2MB)</p>
+                                <input type="file" name="productImage" id="productImage" class="file-upload-input" accept="image/*" onchange="previewMainImage(this);" />
+                            </div>
+                            <div id="mainImagePreviewContainer" class="preview-container">
+                                <!-- Preview rendered here -->
+                            </div>
+                            <span asp-validation-for="ImageUrl" class="text-danger" style="font-size: 0.85rem;"></span>
+                        </div>
+                    </div>
+                    
+                    <!-- Additional Images -->
+                    <div class="col-md-6">
+                        <div class="form-group-premium">
+                            <label class="form-label-premium">Thay đổi các ảnh phụ</label>
+                            
+                            @if (Model.Images != null && Model.Images.Any())
+                            {
+                                <div class="mb-3">
+                                    <p class="small text-muted mb-1">Các ảnh phụ hiện tại:</p>
+                                    <div class="d-flex gap-2 flex-wrap">
+                                        @foreach (var alt in Model.Images)
+                                        {
+                                            <div class="preview-img-box" style="width: 50px; height: 50px;">
+                                                <img src="@alt.Url" alt="Current alt" />
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                            
+                            <div class="file-upload-wrapper">
+                                <i class="bi bi-images file-upload-icon" style="color: var(--secondary);"></i>
+                                <p class="mb-1" style="font-weight: 600; font-size: 0.9rem;">Chọn các ảnh phụ mới</p>
+                                <p class="text-muted small mb-0">Chọn nhiều ảnh cùng lúc</p>
+                                <input type="file" name="alternativeImages" id="alternativeImages" class="file-upload-input" accept="image/*" multiple onchange="previewAltImages(this);" />
+                            </div>
+                            <div id="altImagesPreviewContainer" class="preview-container">
+                                <!-- Previews rendered here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-3 justify-content-end mt-5">
+                    <a asp-action="Index" class="btn-premium btn-premium-secondary text-decoration-none">Hủy bỏ</a>
+                    <button type="submit" class="btn-premium btn-premium-primary">
+                        <i class="bi bi-save"></i> Lưu thay đổi
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function previewMainImage(input) {
+            const container = document.getElementById('mainImagePreviewContainer');
+            container.innerHTML = '';
+            if (input.files && input.files[0]) {
+                const file = input.files[0];
+                if (file.size > 2 * 1024 * 1024) {
+                    alert('Cảnh báo: Tệp tin "' + file.name + '" vượt quá 2MB. Vui lòng chọn ảnh nhỏ hơn.');
+                }
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const box = document.createElement('div');
+                    box.className = 'preview-img-box';
+                    box.innerHTML = `<img src="${e.target.result}" alt="Preview" />`;
+                    container.appendChild(box);
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function previewAltImages(input) {
+            const container = document.getElementById('altImagesPreviewContainer');
+            container.innerHTML = '';
+            if (input.files && input.files.length > 0) {
+                Array.from(input.files).forEach((file) => {
+                    if (file.size > 2 * 1024 * 1024) {
+                        alert('Cảnh báo: Tệp tin "' + file.name + '" vượt quá 2MB. Vui lòng chọn ảnh nhỏ hơn.');
+                    }
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const box = document.createElement('div');
+                        box.className = 'preview-img-box';
+                        box.innerHTML = `<img src="${e.target.result}" alt="Preview" />`;
+                        container.appendChild(box);
+                    }
+                    reader.readAsDataURL(file);
+                });
+            }
+        }
+    </script>
+}

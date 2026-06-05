@@ -1,0 +1,162 @@
+@model IEnumerable<webanhang.Models.Product>
+@{
+    ViewData["Title"] = "Trang chủ";
+    var categories = ViewBag.Categories as IEnumerable<webanhang.Models.Category> ?? Enumerable.Empty<webanhang.Models.Category>();
+    var products = Model?.ToList() ?? new List<webanhang.Models.Product>();
+    string Placeholder = "https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=800&auto=format&fit=crop";
+
+    string GetCategoryName(int id) => id switch
+    {
+        1 => "Điện thoại",
+        2 => "Laptop",
+        3 => "Phụ kiện",
+        _ => "Khác"
+    };
+
+    string GetCategoryIcon(int id) => id switch
+    {
+        1 => "bi-phone",
+        2 => "bi-laptop",
+        3 => "bi-headphones",
+        _ => "bi-grid"
+    };
+}
+
+<!-- HERO -->
+<section class="banner-section banner-hero banner-simple">
+    <div class="banner-content">
+        <span class="banner-tag"><i class="bi bi-bag-heart-fill"></i> TechStyle</span>
+        <h2 class="banner-title">Công nghệ chính hãng<br />Giá tốt mỗi ngày</h2>
+        <p class="banner-sub">Freeship toàn quốc · Bảo hành 12 tháng · Đổi trả 7 ngày</p>
+        <a asp-controller="Product" asp-action="Index" class="banner-btn">
+            Xem sản phẩm <i class="bi bi-arrow-right"></i>
+        </a>
+    </div>
+    <div class="banner-img-wrap d-none d-sm-flex">
+        @foreach (var p in products.Take(2))
+        {
+            <img src="@(string.IsNullOrEmpty(p.ImageUrl) ? Placeholder : p.ImageUrl)" alt="@p.Name"
+                 onerror="this.src='@Placeholder'" />
+        }
+    </div>
+</section>
+
+<!-- DANH MỤC -->
+<section class="cat-shortcuts">
+    <div class="section-header-inline">
+        <h3><i class="bi bi-grid-3x3-gap-fill text-primary"></i> Danh mục nổi bật</h3>
+    </div>
+    <div class="cat-shortcuts-row">
+        @foreach (var cat in categories)
+        {
+            <a asp-controller="Product" asp-action="Index" asp-route-categoryId="@cat.Id" class="cat-item text-decoration-none">
+                <div class="cat-icon">
+                    <i class="bi @GetCategoryIcon(cat.Id)"></i>
+                </div>
+                <span>@cat.Name</span>
+            </a>
+        }
+        <a asp-controller="Product" asp-action="Index" class="cat-item text-decoration-none">
+            <div class="cat-icon"><i class="bi bi-tags-fill"></i></div>
+            <span>Tất cả</span>
+        </a>
+    </div>
+</section>
+
+<!-- GỢI Ý HÔM NAY -->
+<section class="products-section">
+    <div class="section-header-inline mb-2">
+        <h3><i class="bi bi-stars text-primary"></i> Gợi ý hôm nay</h3>
+        <a asp-controller="Product" asp-action="Index" class="see-all-link">Xem tất cả <i class="bi bi-chevron-right"></i></a>
+    </div>
+
+    <div class="filter-tabs" id="homeFilterTabs">
+        <a asp-controller="Product" asp-action="Index" class="filter-tab active text-decoration-none">Tất cả</a>
+        @foreach (var cat in categories)
+        {
+            <a asp-controller="Product" asp-action="Index" asp-route-categoryId="@cat.Id" class="filter-tab text-decoration-none">@cat.Name</a>
+        }
+    </div>
+
+    @if (!products.Any())
+    {
+        <div class="empty-state">
+            <i class="bi bi-bag-x"></i>
+            <h3>Chưa có sản phẩm</h3>
+            <p>Thêm sản phẩm đầu tiên để bắt đầu bán hàng.</p>
+            <a asp-controller="Product" asp-action="Add" class="btn-premium btn-premium-primary text-decoration-none">
+                <i class="bi bi-plus-lg"></i> Thêm sản phẩm
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="product-grid">
+            @foreach (var product in products)
+            {
+                var catName = GetCategoryName(product.CategoryId);
+                <article class="card-premium product-card-shop">
+                    <a asp-controller="Product" asp-action="Display" asp-route-id="@product.Id" class="product-link-overlay">
+                        <div class="product-img-wrapper">
+                            <span class="category-badge">@catName</span>
+                            <img src="@(string.IsNullOrEmpty(product.ImageUrl) ? Placeholder : product.ImageUrl)"
+                                 alt="@product.Name" class="product-img"
+                                 onerror="this.src='@Placeholder'" />
+                            <div class="shipping-badges">
+                                <span class="ship-tag">Freeship</span>
+                            </div>
+                        </div>
+                        <div class="product-info">
+                            <h3 class="product-name">@product.Name</h3>
+                            <div class="product-price">@product.Price.ToString("#,##0")₫</div>
+                            <div class="product-sold">
+                                <i class="bi bi-star-fill" style="color:#FFC400;font-size:0.65rem"></i>
+                                @{
+                                    var avgRating = product.Reviews != null && product.Reviews.Any() 
+                                        ? product.Reviews.Average(r => r.Rating) 
+                                        : 0;
+                                }
+                                @avgRating.ToString("F1") · @product.SoldCount đã bán
+                            </div>
+                        </div>
+                    </a>
+                    <div class="product-actions product-actions-shop">
+                        <!-- Action buttons can be added here -->
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+<!-- PROMO STRIP -->
+<section class="promo-strip">
+    <div class="promo-item">
+        <i class="bi bi-truck"></i>
+        <div>
+            <strong>Freeship</strong>
+            <span>Đơn từ 0₫</span>
+        </div>
+    </div>
+    <div class="promo-item">
+        <i class="bi bi-shield-check"></i>
+        <div>
+            <strong>Chính hãng</strong>
+            <span>100% bảo hành</span>
+        </div>
+    </div>
+    <div class="promo-item">
+        <i class="bi bi-arrow-repeat"></i>
+        <div>
+            <strong>Đổi trả</strong>
+            <span>Trong 7 ngày</span>
+        </div>
+    </div>
+    <div class="promo-item">
+        <i class="bi bi-headset"></i>
+        <div>
+            <strong>Hỗ trợ 24/7</strong>
+            <span>Hotline & chat</span>
+        </div>
+    </div>
+</section>

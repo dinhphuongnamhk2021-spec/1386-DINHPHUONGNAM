@@ -1,0 +1,39 @@
+@model webanhang.Models.Product
+@{
+    ViewData["Title"] = "Xác nhận xóa sản phẩm";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="glass-panel text-center">
+            <div class="mb-4">
+                <i class="bi bi-exclamation-triangle-fill text-danger" style="font-size: 4rem; filter: drop-shadow(0 4px 10px rgba(239, 68, 68, 0.25));"></i>
+            </div>
+            
+            <h2 class="mb-2" style="font-weight: 800;">Xác Nhận Xóa Sản Phẩm?</h2>
+            <p class="text-muted mb-4">Hành động này không thể hoàn tác. Bạn có chắc chắn muốn xóa sản phẩm sau?</p>
+            
+            <!-- Product Card Preview -->
+            <div class="card-premium text-start mb-5 p-3 d-flex flex-row align-items-center gap-3">
+                <div class="preview-img-box" style="width: 80px; height: 80px; flex-shrink: 0; border-radius: var(--radius-md);">
+                    <img src="@(string.IsNullOrEmpty(Model.ImageUrl) ? "https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=800&auto=format&fit=crop" : Model.ImageUrl)" 
+                          alt="@Model.Name" 
+                          onerror="this.src='https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=800&auto=format&fit=crop'" />
+                </div>
+                <div>
+                    <h4 class="mb-1" style="font-size: 1.15rem; font-weight: 700;">@Model.Name</h4>
+                    <p class="text-primary mb-0" style="font-weight: 800; font-size: 1.1rem;">@Model.Price.ToString("#,##0") VND</p>
+                    <p class="text-muted small mb-0 text-truncate" style="max-width: 250px;">@Model.Description</p>
+                </div>
+            </div>
+            
+            <form asp-area="Admin" asp-controller="Product" asp-action="DeleteConfirmed" method="post" class="d-flex gap-3 justify-content-center">
+                <input type="hidden" asp-for="Id" />
+                <a asp-area="Admin" asp-controller="Product" asp-action="Index" class="btn-premium btn-premium-secondary flex-grow-1 text-decoration-none">Hủy bỏ</a>
+                <button type="submit" class="btn-premium btn-premium-danger flex-grow-1">
+                    <i class="bi bi-trash3"></i> Xác nhận xóa
+                </button>
+            </form>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,48 @@
+@using Microsoft.AspNetCore.Identity
+@using webanhang.Models
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+
+<ul class="navbar-nav align-items-center gap-2 ms-auto mb-0" style="list-style: none; padding-left: 0;">
+@if (SignInManager.IsSignedIn(User))
+{
+    var user = await UserManager.GetUserAsync(User);
+    var displayName = user?.FullName ?? User.Identity?.Name ?? "User";
+
+    <li class="nav-item d-flex align-items-center">
+        <span class="nav-link-premium d-flex align-items-center gap-1" style="cursor: default; color: rgba(255,255,255,0.85);">
+            <i class="bi bi-person-circle fs-5 text-primary"></i>
+            <span>Xin chào, <strong>@displayName</strong></span>
+        </span>
+    </li>
+    @if (User.IsInRole(SD.Role_Admin))
+    {
+        <li class="nav-item d-flex align-items-center">
+            <a class="nav-link-premium text-danger fw-semibold px-2" asp-area="Admin" asp-controller="Product" asp-action="Index">
+                <i class="bi bi-speedometer2"></i> Quản trị
+            </a>
+        </li>
+    }
+    <li class="nav-item d-flex align-items-center">
+        <form id="logoutForm" class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })" method="post">
+            <button id="logout" type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3 py-1 d-flex align-items-center gap-1" style="font-weight: 600; font-size: 0.85rem; border-color: rgba(220, 53, 69, 0.5);">
+                <i class="bi bi-box-arrow-right"></i> Đăng xuất
+            </button>
+        </form>
+    </li>
+}
+else
+{
+    <li class="nav-item" style="list-style: none;">
+        <a class="nav-link-premium" asp-area="Identity" asp-page="/Account/Register">
+            <i class="bi bi-person-plus"></i> Đăng ký
+        </a>
+    </li>
+    <li class="nav-item" style="list-style: none;">
+        <a class="nav-link-premium px-3 py-1 btn btn-primary text-white rounded-pill ms-md-2" asp-area="Identity" asp-page="/Account/Login" style="color: white !important;">
+            <i class="bi bi-box-arrow-in-right"></i> Đăng nhập
+        </a>
+                <a class="nav-link-premium" asp-area="Identity" asp-page="/Account/ForgotPassword" style="margin-left:8px;">Quên mật khẩu?</a>
+    </li>
+}
+</ul>

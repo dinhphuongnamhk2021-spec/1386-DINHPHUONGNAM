@@ -1,0 +1,37 @@
+@{
+    ViewData["Title"] = "Trợ giúp";
+}
+
+<nav class="shop-breadcrumb">
+    <a asp-controller="Home" asp-action="Index"><i class="bi bi-house-door"></i> Trang chủ</a>
+    <i class="bi bi-chevron-right"></i>
+    <span>Trợ giúp</span>
+</nav>
+
+<div class="glass-panel help-page">
+    <h1><i class="bi bi-question-circle text-primary"></i> Trung tâm trợ giúp</h1>
+
+    <div class="help-links">
+        <a asp-controller="Order" asp-action="Index" class="help-card text-decoration-none">
+            <i class="bi bi-receipt"></i>
+            <div>
+                <strong>Theo dõi đơn hàng</strong>
+                <span>Xem trạng thái và chi tiết đơn</span>
+            </div>
+        </a>
+        <a asp-controller="Cart" asp-action="Index" class="help-card text-decoration-none">
+            <i class="bi bi-cart2"></i>
+            <div>
+                <strong>Giỏ hàng</strong>
+                <span>Quản lý sản phẩm đã chọn</span>
+            </div>
+        </a>
+        <a asp-controller="Order" asp-action="Messages" class="help-card text-decoration-none">
+            <i class="bi bi-chat-dots"></i>
+            <div>
+                <strong>Liên hệ hỗ trợ</strong>
+                <span>Chat với cửa hàng</span>
+            </div>
+        </a>
+    </div>
+</div>

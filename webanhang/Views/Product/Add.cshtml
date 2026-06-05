@@ -1,0 +1,161 @@
+@model webanhang.Models.Product
+@{
+    ViewData["Title"] = "Thêm sản phẩm mới";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-10 col-xl-8">
+        <div class="glass-panel">
+            <div class="d-flex align-items-center gap-3 mb-4">
+                <a asp-action="Index" class="btn-premium btn-premium-secondary" style="padding: 0.5rem 0.75rem;">
+                    <i class="bi bi-arrow-left"></i>
+                </a>
+                <h2 class="mb-0 page-title-gradient" style="font-size: 1.5rem;">Thêm Sản Phẩm Mới</h2>
+            </div>
+            
+            <form asp-action="Add" method="post" enctype="multipart/form-data">
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3" style="font-size: 0.9rem; font-weight: 600;"></div>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group-premium">
+                            <label asp-for="Name" class="form-label-premium">Tên sản phẩm</label>
+                            <input asp-for="Name" class="form-control form-control-premium w-100" placeholder="Nhập tên sản phẩm..." />
+                            <span asp-validation-for="Name" class="text-danger" style="font-size: 0.85rem;"></span>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group-premium">
+                            <label asp-for="Price" class="form-label-premium">Giá bán (VND)</label>
+                            <input asp-for="Price" type="number" class="form-control form-control-premium w-100" placeholder="Ví dụ: 35000000" />
+                            <span asp-validation-for="Price" class="text-danger" style="font-size: 0.85rem;"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group-premium">
+                    <label asp-for="CategoryId" class="form-label-premium">Danh mục</label>
+                    <select asp-for="CategoryId" asp-items="ViewBag.Categories" class="form-control form-control-premium w-100"></select>
+                    <span asp-validation-for="CategoryId" class="text-danger" style="font-size: 0.85rem;"></span>
+                </div>
+
+                <div class="form-group-premium">
+                    <label asp-for="Description" class="form-label-premium">Mô tả sản phẩm</label>
+                    <textarea asp-for="Description" rows="4" class="form-control form-control-premium w-100" placeholder="Viết mô tả chi tiết về sản phẩm này..."></textarea>
+                    <span asp-validation-for="Description" class="text-danger" style="font-size: 0.85rem;"></span>
+                </div>
+
+                <div class="row mt-4">
+                    <!-- Main Product Image -->
+                    <div class="col-md-6">
+                        <div class="form-group-premium">
+                            <label class="form-label-premium">Hình ảnh sản phẩm (Chính)</label>
+                            <div class="file-upload-wrapper">
+                                <i class="bi bi-cloud-arrow-up-fill file-upload-icon"></i>
+                                <p class="mb-1" style="font-weight: 600; font-size: 0.9rem;">Chọn ảnh đại diện chính</p>
+                                <p class="text-muted small mb-0">Hỗ trợ JPG, PNG, WEBP (Tối đa 2MB)</p>
+                                <input type="file" name="imageUrl" id="productImage" class="file-upload-input" accept="image/*" onchange="previewMainImage(this);" />
+                            </div>
+                            <div id="mainImagePreviewContainer" class="preview-container">
+                                <!-- Preview rendered here -->
+                            </div>
+                            <span asp-validation-for="ImageUrl" class="text-danger" style="font-size: 0.85rem;"></span>
+                        </div>
+                    </div>
+                    
+                    <!-- Additional Images -->
+                    <div class="col-md-6">
+                        <div class="form-group-premium">
+                            <label class="form-label-premium">Hình ảnh bổ sung (Ảnh phụ)</label>
+                            <div class="file-upload-wrapper">
+                                <i class="bi bi-images file-upload-icon" style="color: var(--secondary);"></i>
+                                <p class="mb-1" style="font-weight: 600; font-size: 0.9rem;">Chọn các ảnh phụ liên quan</p>
+                                <p class="text-muted small mb-0">Có thể chọn nhiều tệp cùng lúc</p>
+                                <input type="file" name="alternativeImages" id="alternativeImages" class="file-upload-input" accept="image/*" multiple onchange="previewAltImages(this);" />
+                            </div>
+                            <div id="altImagesPreviewContainer" class="preview-container">
+                                <!-- Previews rendered here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-3 justify-content-end mt-5">
+                    <a asp-action="Index" class="btn-premium btn-premium-secondary text-decoration-none">Hủy bỏ</a>
+                    <button type="submit" class="btn-premium btn-premium-primary">
+                        <i class="bi bi-check2-circle"></i> Thêm sản phẩm
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Show toast message from TempData
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <text>
+            document.addEventListener('DOMContentLoaded', function() {
+                if (typeof TechStyleCart !== 'undefined' && TechStyleCart.showToast) {
+                    TechStyleCart.showToast('@TempData["SuccessMessage"]');
+                }
+            });
+            </text>
+        }
+
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <text>
+            document.addEventListener('DOMContentLoaded', function() {
+                if (typeof TechStyleCart !== 'undefined' && TechStyleCart.showToast) {
+                    TechStyleCart.showToast('@TempData["ErrorMessage"]');
+                }
+            });
+            </text>
+        }
+
+        function previewMainImage(input) {
+            const container = document.getElementById('mainImagePreviewContainer');
+            container.innerHTML = '';
+            if (input.files && input.files[0]) {
+                const file = input.files[0];
+
+                // Size validation warning (client-side)
+                if (file.size > 2 * 1024 * 1024) {
+                    alert('Cảnh báo: Tệp tin "' + file.name + '" vượt quá 2MB. Vui lòng chọn ảnh nhỏ hơn để tránh lỗi.');
+                }
+
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const box = document.createElement('div');
+                    box.className = 'preview-img-box';
+                    box.innerHTML = `<img src="${e.target.result}" alt="Preview" />`;
+                    container.appendChild(box);
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function previewAltImages(input) {
+            const container = document.getElementById('altImagesPreviewContainer');
+            container.innerHTML = '';
+            if (input.files && input.files.length > 0) {
+                Array.from(input.files).forEach((file, idx) => {
+                    if (file.size > 2 * 1024 * 1024) {
+                        alert('Cảnh báo: Tệp tin "' + file.name + '" vượt quá 2MB. Vui lòng chọn ảnh nhỏ hơn.');
+                    }
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const box = document.createElement('div');
+                        box.className = 'preview-img-box';
+                        box.innerHTML = `<img src="${e.target.result}" alt="Preview" />`;
+                        container.appendChild(box);
+                    }
+                    reader.readAsDataURL(file);
+                });
+            }
+        }
+    </script>
+}

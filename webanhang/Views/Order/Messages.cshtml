@@ -1,0 +1,32 @@
+@{
+    ViewData["Title"] = "Tin nhắn";
+}
+
+<nav class="shop-breadcrumb">
+    <a asp-controller="Home" asp-action="Index"><i class="bi bi-house-door"></i> Trang chủ</a>
+    <i class="bi bi-chevron-right"></i>
+    <span>Tin nhắn</span>
+</nav>
+
+<div class="glass-panel messages-page">
+    <h1><i class="bi bi-chat-dots text-primary"></i> Tin nhắn</h1>
+    <p class="text-muted">Trao đổi với cửa hàng về đơn hàng và sản phẩm.</p>
+
+    <div class="message-thread">
+        <div class="message-item message-shop">
+            <div class="message-avatar"><i class="bi bi-shop"></i></div>
+            <div class="message-body">
+                <strong>TechStyle Support</strong>
+                <p>Xin chào! Bạn cần hỗ trợ đơn hàng nào? Vào mục <a asp-controller="Order" asp-action="Index">Đơn hàng</a> để xem trạng thái nhé.</p>
+                <span class="message-time">Hôm nay</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="message-compose mt-3">
+        <textarea class="form-control form-control-premium" rows="2" placeholder="Nhập tin nhắn..."></textarea>
+        <button type="button" class="btn-premium btn-premium-primary mt-2" onclick="TechStyleCart.showToast('Tính năng chat đang phát triển')">
+            <i class="bi bi-send"></i> Gửi
+        </button>
+    </div>
+</div>
