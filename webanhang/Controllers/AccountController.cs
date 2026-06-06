@@ -21,56 +21,27 @@ namespace webanhang.Controllers
         [HttpGet]
         public IActionResult ForgotPassword()
         {
-            return View();
+            return View(new ResetPasswordViewModel());
         }
 
         // POST: /Account/ForgotPassword
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> ForgotPassword(string email)
-        {
-            if (string.IsNullOrWhiteSpace(email))
-            {
-                ModelState.AddModelError(string.Empty, "Vui lòng nhập email.");
-                return View();
-            }
-
-            var user = await _userManager.FindByEmailAsync(email);
-            if (user == null || !(await _userManager.IsEmailConfirmedAsync(user)))
-            {
-                // Không tiết lộ người dùng không tồn tại
-                return View("ForgotPasswordConfirmation");
-            }
-
-            // Generate reset token and go straight to ResetPassword view
-            var token = await _userManager.GeneratePasswordResetTokenAsync(user);
-            var model = new ResetPasswordViewModel { Token = token, Email = email };
-            return View("ResetPassword", model);
-        }
-
-        // GET: /Account/ResetPassword
-        [HttpGet]
-        public IActionResult ResetPassword(string token, string email)
-        {
-            var model = new ResetPasswordViewModel { Token = token, Email = email };
-            return View(model);
-        }
-
-        // POST: /Account/ResetPassword
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> ResetPassword(ResetPasswordViewModel model)
+        public async Task<IActionResult> ForgotPassword(ResetPasswordViewModel model)
         {
             if (!ModelState.IsValid) return View(model);
 
+            // Find user by email
             var user = await _userManager.FindByEmailAsync(model.Email);
             if (user == null)
             {
-                // Không tiết lộ
-                return RedirectToAction(nameof(ResetPasswordConfirmation));
+                ModelState.AddModelError(string.Empty, "Email không tồn tại trong hệ thống.");
+                return View(model);
             }
 
-            var result = await _userManager.ResetPasswordAsync(user, model.Token, model.Password);
+            // Generate token and reset password without email verification
+            var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+            var result = await _userManager.ResetPasswordAsync(user, token, model.Password);
             if (result.Succeeded)
             {
                 return RedirectToAction(nameof(ResetPasswordConfirmation));

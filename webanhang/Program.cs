@@ -28,9 +28,9 @@ builder.Services.AddScoped<IProductRepository, EFProductRepository>();
 builder.Services.AddScoped<ICategoryRepository, EFCategoryRepository>();
 
 builder.Services.AddAuthorization(options =>
-{{
+{
     options.AddPolicy("AdminOnly", policy => policy.RequireRole("Admin"));
-}});
+});
 var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
