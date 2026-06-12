@@ -16,6 +16,8 @@ namespace webanhang.Models
 
         public DbSet<Order> Orders { get; set; }
         public DbSet<ChatMessage> ChatMessages { get; set; }
+        public DbSet<Message> Messages { get; set; }
+        public DbSet<Voucher> Vouchers { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -24,6 +26,30 @@ namespace webanhang.Models
             // Existing configurations … (keep original content)
             // Apply ChatMessage configuration
             modelBuilder.ApplyConfiguration(new ChatMessageConfiguration());
+
+            // Configure Message entity (nhắn tin buyer <-> seller)
+            modelBuilder.Entity<Message>()
+                .HasOne(m => m.Sender)
+                .WithMany()
+                .HasForeignKey(m => m.SenderId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Message>()
+                .HasOne(m => m.Receiver)
+                .WithMany()
+                .HasForeignKey(m => m.ReceiverId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Message>()
+                .HasOne(m => m.Order)
+                .WithMany()
+                .HasForeignKey(m => m.OrderId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<Message>()
+                .Property(m => m.Content)
+                .HasMaxLength(2000)
+                .IsRequired();
 
             // Configure Product entity
             modelBuilder.Entity<Product>()

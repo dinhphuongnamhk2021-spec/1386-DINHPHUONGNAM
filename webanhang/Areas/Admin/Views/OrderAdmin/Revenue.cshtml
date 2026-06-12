@@ -1,0 +1,277 @@
+@model IEnumerable<webanhang.Areas.Admin.Controllers.TopProductViewModel>
+@{
+    ViewData["Title"] = "Dashboard doanh thu";
+    var topProducts = ViewBag.TopProducts as List<webanhang.Areas.Admin.Controllers.TopProductViewModel> ?? new List<webanhang.Areas.Admin.Controllers.TopProductViewModel>();
+}
+
+<style>
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(1, 1fr);
+        gap: 15px;
+        margin-bottom: 25px;
+    }
+    @@media (min-width: 576px) {
+        .kpi-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+    @@media (min-width: 992px) {
+        .kpi-grid {
+            grid-template-columns: repeat(4, 1fr);
+        }
+    }
+    .kpi-card {
+        background: linear-gradient(135deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.01) 100%);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 12px;
+        padding: 20px;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        position: relative;
+        overflow: hidden;
+    }
+    .kpi-card::after {
+        content: '';
+        position: absolute;
+        width: 100px;
+        height: 100px;
+        background: rgba(255, 255, 255, 0.01);
+        border-radius: 50%;
+        bottom: -30px;
+        right: -30px;
+    }
+    .kpi-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+    }
+    .kpi-val {
+        font-size: 20px;
+        font-weight: 800;
+        margin-top: 4px;
+        line-height: 1.2;
+    }
+    .revenue-panel {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 25px;
+    }
+    .revenue-title {
+        font-size: 16px;
+        font-weight: 700;
+        margin-bottom: 15px;
+        color: #fff;
+    }
+    .top-product-img {
+        width: 40px;
+        height: 40px;
+        object-fit: cover;
+        border-radius: 6px;
+        background: rgba(0,0,0,0.2);
+    }
+</style>
+
+<div class="container py-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <h1 class="h2 mb-1 text-white font-weight-bold"><i class="bi bi-graph-up-arrow text-primary"></i> Phân tích doanh thu</h1>
+            <p class="text-muted mb-0 small">Báo cáo hiệu suất kinh doanh và sản phẩm bán chạy</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-action="Index" class="btn-premium btn-premium-secondary text-decoration-none">
+                <i class="bi bi-arrow-left"></i> Quản lý đơn hàng
+            </a>
+        </div>
+    </div>
+
+    <!-- Hàng KPI -->
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-icon bg-success bg-opacity-20 text-success">
+                <i class="bi bi-currency-dollar"></i>
+            </div>
+            <div>
+                <div class="small text-muted">Tổng doanh thu</div>
+                <div class="kpi-val text-success">@ViewBag.TotalRevenue.ToString("N0")₫</div>
+            </div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-icon bg-primary bg-opacity-20 text-primary">
+                <i class="bi bi-cart-check"></i>
+            </div>
+            <div>
+                <div class="small text-muted">Tổng đơn hàng</div>
+                <div class="kpi-val text-primary">@ViewBag.TotalOrders</div>
+            </div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-icon bg-info bg-opacity-20 text-info">
+                <i class="bi bi-calculator"></i>
+            </div>
+            <div>
+                <div class="small text-muted">Giá trị trung bình (AOV)</div>
+                <div class="kpi-val text-info">@ViewBag.AOV.ToString("N0")₫</div>
+            </div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-icon bg-warning bg-opacity-20 text-warning">
+                <i class="bi bi-people-fill"></i>
+            </div>
+            <div>
+                <div class="small text-muted">Tỷ lệ chuyển đổi</div>
+                <div class="kpi-val text-warning">@ViewBag.ConversionRate.ToString("F2")%</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Biểu đồ xu hướng doanh thu -->
+        <div class="col-lg-8">
+            <div class="revenue-panel">
+                <h3 class="revenue-title"><i class="bi bi-activity text-primary"></i> Xu hướng doanh thu (7 ngày qua)</h3>
+                <div style="height: 300px; position: relative;">
+                    <canvas id="revenueTrendChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top sản phẩm bán chạy nhất -->
+        <div class="col-lg-4">
+            <div class="revenue-panel">
+                <h3 class="revenue-title"><i class="bi bi-trophy text-warning"></i> Top sản phẩm bán chạy</h3>
+                <div class="table-responsive">
+                    <table class="table table-hover table-dark table-borderless mb-0" style="background: transparent;">
+                        <thead>
+                            <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                                <th>Sản phẩm</th>
+                                <th class="text-end">Đã bán</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (!topProducts.Any())
+                            {
+                                <tr>
+                                    <td colspan="2" class="text-center text-muted py-4 small">Chưa có dữ liệu bán chạy.</td>
+                                </tr>
+                            }
+                            else
+                            {
+                                @foreach (var p in topProducts)
+                                {
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <img src="@p.ImageUrl" alt="" class="top-product-img" onerror="this.src='https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=800&auto=format&fit=crop'" />
+                                                <div>
+                                                    <div class="font-weight-bold text-white small" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px;">@p.Name</div>
+                                                    <div class="text-muted" style="font-size: 11px;">@p.CategoryName</div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="text-end text-success font-weight-bold">
+                                            @p.SoldCount
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const trendData = @Html.Raw(ViewBag.RevenueTrendJson);
+            
+            const labels = trendData.map(x => x.date);
+            const dataAmounts = trendData.map(x => x.amount);
+
+            const ctx = document.getElementById('revenueTrendChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Doanh thu (₫)',
+                        data: dataAmounts,
+                        borderColor: '#0066cc',
+                        backgroundColor: 'rgba(0, 102, 204, 0.1)',
+                        borderWidth: 3,
+                        pointBackgroundColor: '#0066cc',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: '#0066cc',
+                        pointRadius: 4,
+                        pointHoverRadius: 6,
+                        tension: 0.3,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.y !== null) {
+                                        label += new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(context.parsed.y);
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.05)'
+                            },
+                            ticks: {
+                                color: '#aaa',
+                                callback: function(value) {
+                                    if (value >= 1000000) {
+                                        return (value / 1000000) + 'M';
+                                    }
+                                    if (value >= 1000) {
+                                        return (value / 1000) + 'K';
+                                    }
+                                    return value;
+                                }
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                color: '#aaa'
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+}

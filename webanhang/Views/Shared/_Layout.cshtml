@@ -48,11 +48,21 @@
                     </a>
                     @if (User.IsInRole(webanhang.Models.SD.Role_Admin))
                     {
-                        <li class="nav-item"><a class="nav-link" asp-area="Admin" asp-controller="OrderAdmin" asp-action="Index">Quản lý đơn hàng</a></li>
+                        <a class="nav-link-premium" asp-area="Admin" asp-controller="OrderAdmin" asp-action="Index">
+                            <i class="bi bi-speedometer2"></i> Quản trị Đơn
+                        </a>
                     }
                 </div>
 
                 <partial name="_LoginPartial" />
+
+                @if (User.Identity!.IsAuthenticated)
+                {
+                    <button id="chatNavBtn" class="chat-nav-btn ms-1" onclick="openChatModalFromNav()" title="Tin nhắn">
+                        <i class="bi bi-chat-dots" style="font-size:1.3rem"></i>
+                        <span id="chatBadge"></span>
+                    </button>
+                }
 
                 <a asp-area="" asp-controller="Cart" asp-action="Index" class="navbar-cart ms-1" id="cartIcon" title="Giỏ hàng">
                     <i class="bi bi-cart2"></i>
@@ -180,10 +190,31 @@
 
     <div id="toastContainer" class="toast-container-shop" aria-live="polite"></div>
 
+    @if (User.Identity!.IsAuthenticated)
+    {
+        <partial name="_ChatModal" />
+    }
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
     <script src="~/lib/jquery/dist/jquery.min.js" asp-append-version="true"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    @if (User.Identity!.IsAuthenticated)
+    {
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js" crossorigin="anonymous"></script>
+        <script src="~/js/chat.js" asp-append-version="true"></script>
+        <script>
+            // Dữ liệu user hiện tại cho chat.js
+            window.__currentUserId = '@(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)';
+            window.__isAdmin = @(User.IsInRole("Admin") ? "true" : "false");
+            // Mở modal chat khi nhấn từ nav (chuyển sang general chat support)
+            function openChatModalFromNav() {
+                if (window.openChatModal) {
+                    window.openChatModal(0);
+                }
+            }
+        </script>
+    }
 
     @await RenderSectionAsync("Scripts", required: false)
 </body>

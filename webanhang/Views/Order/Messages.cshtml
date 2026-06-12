@@ -2,6 +2,102 @@
     ViewData["Title"] = "Tin nhắn";
 }
 
+<style>
+    .messages-page {
+        margin-bottom: 30px;
+    }
+    .message-thread {
+        max-height: 480px;
+        min-height: 300px;
+        overflow-y: auto;
+        padding-right: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        background: rgba(0, 0, 0, 0.15);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 12px;
+        padding: 20px;
+        margin: 20px 0;
+    }
+    .message-thread::-webkit-scrollbar {
+        width: 6px;
+    }
+    .message-thread::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 3px;
+    }
+    .message-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        max-width: 80%;
+    }
+    .message-shop {
+        align-self: flex-start;
+    }
+    .message-user {
+        align-self: flex-end;
+        flex-direction: row-reverse;
+    }
+    .message-avatar {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.05);
+        color: #0066cc;
+        border: 2px solid #0066cc;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        font-size: 16px;
+    }
+    .message-body {
+        padding: 10px 14px;
+        border-radius: 16px;
+        font-size: 14px;
+        line-height: 1.5;
+        word-break: break-word;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    .message-shop .message-body {
+        background: rgba(255, 255, 255, 0.04);
+        color: #e2e8f0;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 16px 16px 16px 4px;
+    }
+    .message-shop .message-body strong {
+        color: #0066cc;
+        display: block;
+        margin-bottom: 4px;
+        font-size: 12px;
+    }
+    .message-user .message-body {
+        background: linear-gradient(135deg, #0066cc 0%, #0044aa 100%);
+        color: #fff;
+        border-radius: 16px 16px 4px 16px;
+    }
+    .message-user .message-body strong {
+        display: block;
+        margin-bottom: 4px;
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.8);
+    }
+    .message-time {
+        display: block;
+        font-size: 10px;
+        margin-top: 4px;
+    }
+    .message-shop .message-time {
+        color: #8892a4;
+    }
+    .message-user .message-time {
+        color: rgba(255, 255, 255, 0.6);
+        text-align: right;
+    }
+</style>
+
 <nav class="shop-breadcrumb">
     <a asp-controller="Home" asp-action="Index"><i class="bi bi-house-door"></i> Trang chủ</a>
     <i class="bi bi-chevron-right"></i>
@@ -9,24 +105,153 @@
 </nav>
 
 <div class="glass-panel messages-page">
-    <h1><i class="bi bi-chat-dots text-primary"></i> Tin nhắn</h1>
-    <p class="text-muted">Trao đổi với cửa hàng về đơn hàng và sản phẩm.</p>
+    <h1><i class="bi bi-chat-dots text-primary"></i> Tin nhắn hỗ trợ</h1>
+    <p class="text-muted">Trao đổi trực tiếp với cửa hàng về sản phẩm và dịch vụ của chúng tôi.</p>
 
-    <div class="message-thread">
-        <div class="message-item message-shop">
-            <div class="message-avatar"><i class="bi bi-shop"></i></div>
-            <div class="message-body">
-                <strong>TechStyle Support</strong>
-                <p>Xin chào! Bạn cần hỗ trợ đơn hàng nào? Vào mục <a asp-controller="Order" asp-action="Index">Đơn hàng</a> để xem trạng thái nhé.</p>
-                <span class="message-time">Hôm nay</span>
-            </div>
-        </div>
+    <div class="message-thread" id="pageMessageThread">
+        <div class="text-center text-muted p-4">Đang tải cuộc trò chuyện...</div>
     </div>
 
     <div class="message-compose mt-3">
-        <textarea class="form-control form-control-premium" rows="2" placeholder="Nhập tin nhắn..."></textarea>
-        <button type="button" class="btn-premium btn-premium-primary mt-2" onclick="TechStyleCart.showToast('Tính năng chat đang phát triển')">
+        <textarea id="pageChatInput" class="form-control form-control-premium" rows="3" placeholder="Nhập tin nhắn hỗ trợ... (Enter để gửi)"></textarea>
+        <button id="btnPageSend" type="button" class="btn-premium btn-premium-primary mt-2" onclick="window.sendPageMessage()">
             <i class="bi bi-send"></i> Gửi
         </button>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const thread = document.getElementById('pageMessageThread');
+            const input = document.getElementById('pageChatInput');
+            const sendBtn = document.getElementById('btnPageSend');
+            const currentUserId = window.__currentUserId;
+
+            if (!currentUserId) {
+                thread.innerHTML = '<div class="text-center text-muted p-4"><i class="bi bi-lock" style="font-size:2rem; display:block; margin-bottom:10px;"></i> Vui lòng đăng nhập để gửi tin nhắn hỗ trợ.</div>';
+                if (input) input.disabled = true;
+                if (sendBtn) sendBtn.disabled = true;
+                return;
+            }
+
+            // Tải lịch sử tin nhắn hỗ trợ chung (orderId = 0)
+            function loadMessages() {
+                fetch('/api/message/0')
+                    .then(r => r.json())
+                    .then(msgs => {
+                        thread.innerHTML = '';
+                        if (msgs.length === 0) {
+                            thread.innerHTML = `
+                                <div class="message-item message-shop">
+                                    <div class="message-avatar"><i class="bi bi-shop"></i></div>
+                                    <div class="message-body">
+                                        <strong>TechStyle Support</strong>
+                                        <p>Xin chào! Chúng tôi có thể giúp gì cho bạn hôm nay?</p>
+                                        <span class="message-time">Hôm nay</span>
+                                    </div>
+                                </div>`;
+                        } else {
+                            msgs.forEach(appendMessageToPage);
+                        }
+                        scrollToBottom();
+                    })
+                    .catch(() => {
+                        thread.innerHTML = '<div class="text-center text-danger p-4">Không thể tải tin nhắn hỗ trợ. Vui lòng F5 tải lại trang.</div>';
+                    });
+            }
+
+            function appendMessageToPage(msg) {
+                // Xóa tin nhắn rỗng/loading nếu có
+                const placeholder = thread.querySelector('.text-center');
+                if (placeholder) placeholder.remove();
+
+                // Tránh trùng lặp tin nhắn đã hiển thị trên trang
+                const msgIdAttr = `msg-item-${msg.id}`;
+                if (document.getElementById(msgIdAttr)) return;
+
+                const isMine = msg.senderId === currentUserId;
+                const div = document.createElement('div');
+                div.id = msgIdAttr;
+                div.className = `message-item ${isMine ? 'message-user' : 'message-shop'}`;
+
+                if (isMine) {
+                    div.innerHTML = `
+                        <div class="message-body">
+                            <strong>Bạn</strong>
+                            <p>${escapeHtml(msg.content)}</p>
+                            <span class="message-time">${msg.sentAt}</span>
+                        </div>
+                    `;
+                } else {
+                    div.innerHTML = `
+                        <div class="message-avatar"><i class="bi bi-shop"></i></div>
+                        <div class="message-body">
+                            <strong>TechStyle Support</strong>
+                            <p>${escapeHtml(msg.content)}</p>
+                            <span class="message-time">${msg.sentAt}</span>
+                        </div>
+                    `;
+                }
+                thread.appendChild(div);
+                scrollToBottom();
+            }
+
+            function scrollToBottom() {
+                thread.scrollTop = thread.scrollHeight;
+            }
+
+            function escapeHtml(text) {
+                return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            }
+
+            // Gửi tin nhắn
+            window.sendPageMessage = function() {
+                const content = input.value.trim();
+                if (!content) return;
+
+                input.value = '';
+                input.disabled = true;
+                if (sendBtn) sendBtn.disabled = true;
+
+                window.sendDirectChat(0, content, null)
+                    .then(msg => {
+                        if (msg) appendMessageToPage(msg);
+                    })
+                    .catch(err => {
+                        console.error(err);
+                        alert("Không thể gửi tin nhắn. Vui lòng thử lại.");
+                    })
+                    .finally(() => {
+                        input.disabled = false;
+                        if (sendBtn) sendBtn.disabled = false;
+                        input.focus();
+                    });
+            };
+
+            // Enter để gửi
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    window.sendPageMessage();
+                }
+            });
+
+            // Lắng nghe tin nhắn mới từ SignalR
+            window.addEventListener('chat:messageReceived', function(e) {
+                const msg = e.detail;
+                // Chỉ nhận tin nhắn general chat (orderId = 0)
+                if (msg.orderId === 0) {
+                    appendMessageToPage(msg);
+                }
+            });
+
+            // Đăng ký nhận tin nhắn hỗ trợ từ SignalR
+            if (window.joinChatGroup) {
+                window.joinChatGroup(0, null);
+            }
+
+            loadMessages();
+        });
+    </script>
+}

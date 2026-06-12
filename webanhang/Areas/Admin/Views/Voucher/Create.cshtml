@@ -1,0 +1,25 @@
+@using webanhang.Models
+@model Voucher
+@{
+    ViewData["Title"] = "Thêm Voucher";
+}
+<h1 class="display-4 text-primary mb-4">Thêm Voucher</h1>
+<form asp-action="Create" method="post" class="glass-panel p-4" style="max-width: 500px;">
+    <div class="mb-3">
+        <label asp-for="Code" class="form-label text-white"></label>
+        <input asp-for="Code" class="form-control" placeholder="Mã voucher (VD: SPRING2024)" />
+        <span asp-validation-for="Code" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="DiscountPercent" class="form-label text-white"></label>
+        <input asp-for="DiscountPercent" type="number" class="form-control" min="0" max="100" placeholder="Giảm phần trăm (0‑100)" />
+        <span asp-validation-for="DiscountPercent" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="ExpirationDate" class="form-label text-white"></label>
+        <input asp-for="ExpirationDate" type="date" class="form-control" />
+        <span asp-validation-for="ExpirationDate" class="text-danger"></span>
+    </div>
+    <button type="submit" class="btn btn-premium btn-premium-primary">Lưu Voucher</button>
+    <a asp-action="Index" class="btn btn-light ml-2">Quay lại</a>
+</form>

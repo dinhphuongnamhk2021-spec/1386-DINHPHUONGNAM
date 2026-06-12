@@ -1,36 +1,197 @@
 @model IEnumerable<webanhang.Models.Order>
+@using webanhang.Data
 @{
     ViewData["Title"] = "Quản lý đơn hàng";
+    var currentFilter = ViewBag.CurrentStatusFilter as OrderStatus?;
 }
-<h2 class="mt-4">Quản lý đơn hàng</h2>
-<table class="table table-hover">
-    <thead class="thead-dark">
-        <tr>
-            <th>Id</th>
-            <th>Khách hàng</th>
-            <th>Ngày đặt</th>
-            <th>Trạng thái</th>
-            <th>Hành động</th>
-        </tr>
-    </thead>
-    <tbody>
-    @foreach (var o in Model)
-    {
-        <tr>
-            <td>@o.Id</td>
-            <td>@o.CustomerId</td>
-            <td>@o.OrderDate.ToString("dd/MM/yyyy")</td>
-            <td>@o.Status</td>
-            <td>
-                @if (o.Status == webanhang.Data.OrderStatus.Pending)
-                {
-                    <form asp-action="Confirm" method="post" style="display:inline;">
-                        <input type="hidden" name="id" value="@o.Id" />
-                        <button class="btn btn-success btn-sm" type="submit">Xác nhận</button>
-                    </form>
-                }
-            </td>
-        </tr>
+
+<style>
+    .admin-card {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 12px;
+        backdrop-filter: blur(10px);
+        margin-bottom: 25px;
     }
-    </tbody>
-</table>
+    .status-btn-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .status-btn {
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 13px;
+        font-weight: 500;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        color: #ddd;
+        transition: all 0.2s;
+        text-decoration: none;
+    }
+    .status-btn:hover {
+        background: rgba(255, 255, 255, 0.08);
+        color: #fff;
+    }
+    .status-btn.active {
+        background: #0066cc;
+        border-color: #0066cc;
+        color: #fff;
+        box-shadow: 0 4px 10px rgba(0, 102, 204, 0.3);
+    }
+    .admin-table {
+        color: #e0e0e0;
+        vertical-align: middle;
+    }
+    .admin-table thead th {
+        background: rgba(0, 0, 0, 0.2);
+        color: #aaa;
+        font-weight: 600;
+        border-bottom: 1px solid rgba(255,255,255,0.08);
+        font-size: 13px;
+        padding: 12px;
+    }
+    .admin-table tbody tr {
+        border-bottom: 1px solid rgba(255,255,255,0.03);
+        transition: background 0.15s;
+    }
+    .admin-table tbody tr:hover {
+        background: rgba(255,255,255,0.02);
+    }
+    .admin-table td {
+        padding: 14px 12px;
+        font-size: 13.5px;
+    }
+    .status-badge {
+        font-size: 11px;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 12px;
+        display: inline-block;
+    }
+    .status-pending { background: rgba(255, 193, 7, 0.15); color: #ffc107; border: 1px solid rgba(255, 193, 7, 0.3); }
+    .status-confirmed { background: rgba(13, 110, 253, 0.15); color: #0d6efd; border: 1px solid rgba(13, 110, 253, 0.3); }
+    .status-shipped { background: rgba(25, 135, 84, 0.15); color: #198754; border: 1px solid rgba(25, 135, 84, 0.3); }
+    .status-shipping { background: rgba(111, 66, 193, 0.15); color: #6f42c1; border: 1px solid rgba(111, 66, 193, 0.3); }
+    .status-delivered { background: rgba(25, 135, 84, 0.25); color: #2ecc71; border: 1px solid rgba(46, 204, 113, 0.4); }
+    .status-cancelled { background: rgba(220, 53, 69, 0.15); color: #dc3545; border: 1px solid rgba(220, 53, 69, 0.3); }
+</style>
+
+<div class="container py-4">
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show bg-success text-white border-0" role="alert" style="border-radius: 8px;">
+            <i class="bi bi-check-circle-fill me-2"></i> @TempData["Success"]
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <h1 class="h2 mb-1 text-white font-weight-bold"><i class="bi bi-speedometer2 text-primary"></i> Quản lý đơn hàng</h1>
+            <p class="text-muted mb-0 small">Theo dõi và cập nhật trạng thái vận đơn cửa hàng</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-action="Revenue" class="btn-premium btn-premium-primary text-decoration-none">
+                <i class="bi bi-graph-up-arrow"></i> Dashboard Doanh thu
+            </a>
+            <a asp-action="ExportToCsv" asp-route-status="@currentFilter" class="btn-premium btn-premium-secondary text-decoration-none">
+                <i class="bi bi-download"></i> Xuất CSV
+            </a>
+        </div>
+    </div>
+
+    <!-- Bộ lọc trạng thái -->
+    <div class="admin-card p-3 mb-4">
+        <div class="small text-muted mb-2">Lọc theo trạng thái đơn hàng:</div>
+        <div class="status-btn-group">
+            <a asp-action="Index" class="status-btn @(currentFilter == null ? "active" : "")">Tất cả</a>
+            <a asp-action="Index" asp-route-status="@OrderStatus.Pending" class="status-btn @(currentFilter == OrderStatus.Pending ? "active" : "")">Chờ xác nhận</a>
+            <a asp-action="Index" asp-route-status="@OrderStatus.Confirmed" class="status-btn @(currentFilter == OrderStatus.Confirmed ? "active" : "")">Đã xác nhận</a>
+            <a asp-action="Index" asp-route-status="@OrderStatus.Shipped" class="status-btn @(currentFilter == OrderStatus.Shipped ? "active" : "")">Đã gửi hàng</a>
+            <a asp-action="Index" asp-route-status="@OrderStatus.Shipping" class="status-btn @(currentFilter == OrderStatus.Shipping ? "active" : "")">Đang vận chuyển</a>
+            <a asp-action="Index" asp-route-status="@OrderStatus.Delivered" class="status-btn @(currentFilter == OrderStatus.Delivered ? "active" : "")">Đã giao</a>
+            <a asp-action="Index" asp-route-status="@OrderStatus.Cancelled" class="status-btn @(currentFilter == OrderStatus.Cancelled ? "active" : "")">Đã hủy</a>
+        </div>
+    </div>
+
+    <!-- Danh sách đơn hàng -->
+    <div class="admin-card table-responsive p-0">
+        <table class="table admin-table mb-0">
+            <thead>
+                <tr>
+                    <th>Mã đơn hàng</th>
+                    <th>Khách hàng</th>
+                    <th>Điện thoại</th>
+                    <th>Ngày đặt</th>
+                    <th>Tổng cộng</th>
+                    <th>Thanh toán</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Hành động</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-5">
+                            <i class="bi bi-inbox" style="font-size: 32px; display: block;" class="mb-2"></i>
+                            Không tìm thấy đơn hàng nào phù hợp.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var o in Model)
+                    {
+                        var statusCls = o.Status.ToString().ToLower();
+                        var statusLabel = o.Status switch
+                        {
+                            OrderStatus.Pending => "Chờ xác nhận",
+                            OrderStatus.Confirmed => "Đã xác nhận",
+                            OrderStatus.Shipped => "Đã gửi hàng",
+                            OrderStatus.Shipping => "Đang vận chuyển",
+                            OrderStatus.Delivered => "Đã giao",
+                            OrderStatus.Cancelled => "Đã hủy",
+                            _ => o.Status.ToString()
+                        };
+
+                        <tr>
+                            <td class="font-weight-bold text-white">@o.OrderNumber</td>
+                            <td>@o.CustomerName</td>
+                            <td>@o.Phone</td>
+                            <td>@o.OrderDate.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="text-primary font-weight-bold">@o.Total.ToString("N0")₫</td>
+                            <td>
+                                @o.PaymentMethod switch
+                                {
+                                    "CreditCard" => "Thẻ tín dụng",
+                                    "EWallet" => "Ví điện tử",
+                                    "BankTransfer" => "Chuyển khoản",
+                                    _ => "COD (Tiền mặt)"
+                                }
+                            </td>
+                            <td>
+                                <span class="status-badge status-@statusCls">@statusLabel</span>
+                            </td>
+                            <td class="text-end">
+                                <form asp-action="UpdateStatus" method="post" style="display:inline-block;" class="d-flex align-items-center gap-1 justify-content-end">
+                                    <input type="hidden" name="id" value="@o.Id" />
+                                    <select name="newStatus" class="form-select form-select-sm bg-dark text-white border-secondary" style="font-size: 12px; width: 140px;" onchange="this.form.submit()">
+                                        <option value="">-- Cập nhật --</option>
+                                        <option value="@OrderStatus.Pending" selected="@(o.Status == OrderStatus.Pending)">Chờ xác nhận</option>
+                                        <option value="@OrderStatus.Confirmed" selected="@(o.Status == OrderStatus.Confirmed)">Đã xác nhận</option>
+                                        <option value="@OrderStatus.Shipped" selected="@(o.Status == OrderStatus.Shipped)">Đã gửi hàng</option>
+                                        <option value="@OrderStatus.Shipping" selected="@(o.Status == OrderStatus.Shipping)">Đang vận chuyển</option>
+                                        <option value="@OrderStatus.Delivered" selected="@(o.Status == OrderStatus.Delivered)">Đã giao</option>
+                                        <option value="@OrderStatus.Cancelled" selected="@(o.Status == OrderStatus.Cancelled)">Hủy đơn</option>
+                                    </select>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

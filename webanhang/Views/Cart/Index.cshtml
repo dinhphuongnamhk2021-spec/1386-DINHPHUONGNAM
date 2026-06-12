@@ -2,6 +2,136 @@
     ViewData["Title"] = "Giỏ hàng";
 }
 
+<style>
+    /* Custom premium styles for Checkout & Cart */
+    .payment-methods-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+        margin-bottom: 15px;
+    }
+    @@media (min-width: 768px) {
+        .payment-methods-grid {
+            grid-template-columns: repeat(4, 1fr);
+        }
+    }
+    .payment-method-item {
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.03);
+        cursor: pointer;
+        transition: all 0.25s ease;
+        position: relative;
+        overflow: hidden;
+    }
+    .payment-method-item:hover {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(255, 255, 255, 0.2);
+    }
+    .payment-method-item.active {
+        background: rgba(0, 102, 204, 0.1);
+        border-color: #0066cc;
+        box-shadow: 0 0 10px rgba(0, 102, 204, 0.2);
+    }
+    .payment-method-item label {
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 500;
+        color: #fff;
+    }
+    .payment-method-item i {
+        font-size: 20px;
+        color: #0066cc;
+    }
+    .payment-method-item.active label {
+        color: #0066cc;
+    }
+    .payment-method-item.active i {
+        color: #0066cc;
+    }
+    .payment-details-panel {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px dashed rgba(255, 255, 255, 0.15);
+        border-radius: 8px;
+        padding: 15px;
+        margin-top: 10px;
+    }
+    .cross-selling-panel {
+        margin-top: 30px;
+        padding: 20px;
+    }
+    .cross-selling-title {
+        font-size: 18px;
+        font-weight: 700;
+        margin-bottom: 20px;
+        background: linear-gradient(135deg, #fff 0%, #aaa 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+    .cross-selling-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 15px;
+    }
+    @@media (min-width: 992px) {
+        .cross-selling-grid {
+            grid-template-columns: repeat(4, 1fr);
+        }
+    }
+    .cross-selling-card {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 10px;
+        padding: 12px;
+        display: flex;
+        flex-column: column;
+        justify-content: space-between;
+        height: 100%;
+        transition: all 0.3s ease;
+    }
+    .cross-selling-card:hover {
+        transform: translateY(-5px);
+        background: rgba(255, 255, 255, 0.05);
+        border-color: rgba(255, 255, 255, 0.12);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    }
+    .cross-selling-img {
+        width: 100%;
+        height: 120px;
+        object-fit: cover;
+        border-radius: 6px;
+        margin-bottom: 10px;
+        background: rgba(0,0,0,0.2);
+    }
+    .cross-selling-name {
+        font-size: 13px;
+        font-weight: 600;
+        color: #fff;
+        line-height: 1.3;
+        margin-bottom: 6px;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        height: 34px;
+        text-decoration: none;
+    }
+    .cross-selling-name:hover {
+        color: #0066cc;
+    }
+    .cross-selling-price {
+        font-size: 14px;
+        font-weight: 700;
+        color: #0066cc;
+        margin-bottom: 10px;
+    }
+    .cross-selling-card .btn-add-cross {
+        font-size: 12px;
+        padding: 6px 10px;
+        border-radius: 6px;
+    }
+</style>
+
 <nav class="shop-breadcrumb">
     <a asp-controller="Home" asp-action="Index"><i class="bi bi-house-door"></i> Trang chủ</a>
     <i class="bi bi-chevron-right"></i>
@@ -30,12 +160,19 @@
 <div id="cartContent" class="cart-layout d-none">
     <div class="cart-items-panel glass-panel">
         <div id="cartItemsList"></div>
+
+
     </div>
+    
     <div class="cart-summary-panel glass-panel">
         <h3 class="cart-summary-title">Tóm tắt đơn hàng</h3>
         <div class="cart-summary-row">
             <span>Tạm tính</span>
             <strong id="cartSubtotal">0₫</strong>
+        </div>
+        <div class="cart-summary-row d-none" id="summaryDiscountRow">
+            <span>Giảm giá (<span id="summaryCouponCode"></span>)</span>
+            <strong id="cartDiscount" class="text-danger">-0₫</strong>
         </div>
         <div class="cart-summary-row">
             <span>Phí vận chuyển</span>
@@ -47,22 +184,123 @@
             <strong id="cartTotal" class="text-primary">0₫</strong>
         </div>
 
-        <div class="checkout-form mt-3">
+        <!-- Coupon code section -->
+        <div class="coupon-section mt-3">
+            <label class="form-label-premium">Mã giảm giá (Coupon/Voucher)</label>
+            <div class="d-flex gap-2">
+                <input type="text" id="couponInput" class="form-control form-control-premium" placeholder="e.g. WELCOME10" style="text-transform: uppercase;" />
+                <button type="button" id="btnApplyCoupon" class="btn-premium btn-premium-secondary">Áp dụng</button>
+            </div>
+            <div id="couponMessage" class="small mt-1 d-none"></div>
+        </div>
+
+        <div class="checkout-form mt-4">
+            <h4 class="form-section-title mb-3" style="font-size: 15px; font-weight: 700; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 5px; color: #fff;">Thông tin vận chuyển</h4>
             <div class="form-group-premium">
                 <label class="form-label-premium">Họ tên người nhận</label>
-                <input type="text" id="checkoutName" class="form-control form-control-premium" placeholder="Nguyễn Văn A" />
+                <input type="text" id="checkoutName" class="form-control form-control-premium" placeholder="Nguyễn Văn A" required />
             </div>
             <div class="form-group-premium">
                 <label class="form-label-premium">Số điện thoại</label>
-                <input type="tel" id="checkoutPhone" class="form-control form-control-premium" placeholder="0901234567" />
+                <input type="tel" id="checkoutPhone" class="form-control form-control-premium" placeholder="0901234567" required />
+            </div>
+            
+            <!-- Hierarchical dropdowns for address -->
+            <div class="form-group-premium">
+                <label class="form-label-premium">Tỉnh/Thành phố</label>
+                <select id="checkoutProvince" class="form-select form-select-premium" required>
+                    <option value="">Chọn Tỉnh/Thành phố</option>
+                </select>
             </div>
             <div class="form-group-premium">
-                <label class="form-label-premium">Địa chỉ giao hàng</label>
-                <textarea id="checkoutAddress" rows="2" class="form-control form-control-premium" placeholder="Số nhà, đường, quận, thành phố..."></textarea>
+                <label class="form-label-premium">Quận/Huyện</label>
+                <select id="checkoutDistrict" class="form-select form-select-premium" disabled required>
+                    <option value="">Chọn Quận/Huyện</option>
+                </select>
+            </div>
+            <div class="form-group-premium">
+                <label class="form-label-premium">Phường/Xã</label>
+                <select id="checkoutWard" class="form-select form-select-premium" disabled required>
+                    <option value="">Chọn Phường/Xã</option>
+                </select>
+            </div>
+            <div class="form-group-premium">
+                <label class="form-label-premium">Số nhà, tên đường cụ thể</label>
+                <input type="text" id="checkoutStreet" class="form-control form-control-premium" placeholder="Số 12, ngõ 34, đường A..." required />
+            </div>
+
+            <!-- Payment Methods -->
+            <div class="form-group-premium mt-3">
+                <label class="form-label-premium mb-2">Phương thức thanh toán</label>
+                <div class="payment-methods-grid">
+                    <div class="payment-method-item active" data-method="COD">
+                        <label class="w-100 h-100 d-flex flex-column align-items-center justify-content-center p-2 text-center">
+                            <i class="bi bi-cash-stack mb-1"></i>
+                            <span>COD (Tiền mặt)</span>
+                        </label>
+                    </div>
+                    <div class="payment-method-item" data-method="CreditCard">
+                        <label class="w-100 h-100 d-flex flex-column align-items-center justify-content-center p-2 text-center">
+                            <i class="bi bi-credit-card mb-1"></i>
+                            <span>Thẻ tín dụng</span>
+                        </label>
+                    </div>
+                    <div class="payment-method-item" data-method="EWallet">
+                        <label class="w-100 h-100 d-flex flex-column align-items-center justify-content-center p-2 text-center">
+                            <i class="bi bi-wallet2 mb-1"></i>
+                            <span>Ví điện tử</span>
+                        </label>
+                    </div>
+                    <div class="payment-method-item" data-method="BankTransfer">
+                        <label class="w-100 h-100 d-flex flex-column align-items-center justify-content-center p-2 text-center">
+                            <i class="bi bi-bank mb-1"></i>
+                            <span>Chuyển khoản</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment details fields (dynamic) -->
+            <div id="creditCardDetails" class="payment-details-panel d-none">
+                <div class="form-group-premium">
+                    <label class="form-label-premium small">Số thẻ</label>
+                    <input type="text" id="cardNo" class="form-control form-control-premium form-control-sm" placeholder="4111 2222 3333 4444" />
+                </div>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label class="form-label-premium small">Hết hạn</label>
+                        <input type="text" id="cardExpiry" class="form-control form-control-premium form-control-sm" placeholder="MM/YY" />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label-premium small">CVV</label>
+                        <input type="password" id="cardCvv" class="form-control form-control-premium form-control-sm" placeholder="***" />
+                    </div>
+                </div>
+            </div>
+
+            <div id="ewalletDetails" class="payment-details-panel d-none text-center">
+                <div class="d-inline-block p-2 bg-white rounded mb-1">
+                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MoMoPay_TechStyle" alt="QR MoMo" style="max-width: 120px;" />
+                </div>
+                <p class="text-muted small mb-0">Quét mã QR bằng ứng dụng MoMo để thanh toán.</p>
+            </div>
+
+            <div id="bankTransferDetails" class="payment-details-panel d-none text-center">
+                <div class="mb-2 text-start small">
+                    <p class="mb-1"><strong>Ngân hàng:</strong> VietinBank</p>
+                    <p class="mb-1"><strong>Số tài khoản:</strong> 1028374829</p>
+                    <p class="mb-1"><strong>Tên tài khoản:</strong> TECHSTYLE SHOP</p>
+                    <p class="mb-1"><strong>Số tiền:</strong> <span id="bankTransferAmount" class="text-primary font-weight-bold">0₫</span></p>
+                    <p class="mb-1"><strong>Nội dung:</strong> <span id="bankTransferContent" class="text-warning font-weight-bold">TS...</span></p>
+                </div>
+                <div class="d-inline-block p-2 bg-white rounded mb-1">
+                    <img id="vietqrImage" src="" alt="VietQR Transfer" style="max-width: 120px;" />
+                </div>
+                <p class="text-muted small mb-0">Quét mã để tự động điền số tài khoản và số tiền chuyển khoản.</p>
             </div>
         </div>
 
-        <button type="button" id="btnPlaceOrder" class="btn-premium btn-premium-primary w-100 mt-2">
+        <button type="button" id="btnPlaceOrder" class="btn-premium btn-premium-primary w-100 mt-3">
             <i class="bi bi-bag-check"></i> Đặt hàng
         </button>
         <a asp-controller="Order" asp-action="Index" class="btn-premium btn-premium-secondary w-100 mt-2 text-decoration-none text-center">
@@ -76,6 +314,7 @@
         document.addEventListener('DOMContentLoaded', function () {
             TechStyleCart.renderCartPage();
             document.getElementById('btnPlaceOrder')?.addEventListener('click', TechStyleCart.placeOrder);
+            document.getElementById('btnApplyCoupon')?.addEventListener('click', TechStyleCart.applyCoupon);
         });
     </script>
 }

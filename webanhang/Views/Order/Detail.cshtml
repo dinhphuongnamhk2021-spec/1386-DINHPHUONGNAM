@@ -49,13 +49,41 @@
             <h3 class="order-panel-title"><i class="bi bi-person"></i> Thông tin giao hàng</h3>
             <div class="order-info-rows" id="orderShippingInfo"></div>
         </div>
+
+        <div class="glass-panel">
+            <h3 class="order-panel-title"><i class="bi bi-chat-dots text-primary"></i> Nhắn tin với người bán</h3>
+            <p style="color:var(--text-muted,#8892a4);font-size:13px;margin-bottom:12px;">
+                Có thắc mắc về đơn hàng? Nhắn tin trực tiếp để được hỗ trợ nhanh nhất.
+            </p>
+            <button class="btn-premium btn-premium-primary w-100"
+                    id="openChatBtn"
+                    onclick="openChatFromDetail()"
+                    style="display:flex;align-items:center;justify-content:center;gap:8px;">
+                <i class="bi bi-chat-dots-fill"></i> Chat với người bán
+            </button>
+        </div>
     </div>
 </div>
 
 @section Scripts {
     <script>
+        let __detailOrderNumericId = null;
+
         document.addEventListener('DOMContentLoaded', function () {
             TechStyleCart.renderOrderDetail('@orderId');
         });
+
+        // Gọi sau khi detail được render, truyền numeric orderId vào
+        function setDetailOrderId(numericId) {
+            __detailOrderNumericId = numericId;
+        }
+
+        function openChatFromDetail() {
+            if (!__detailOrderNumericId) {
+                alert('Vui lòng chờ đơn hàng tải xong!');
+                return;
+            }
+            openChatModal(__detailOrderNumericId, window.__currentUserId);
+        }
     </script>
 }
