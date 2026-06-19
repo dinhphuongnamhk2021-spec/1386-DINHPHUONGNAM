@@ -3,56 +3,7 @@
     const ORDERS_KEY = 'techstyle_orders'; // Vẫn giữ list orderNumbers ở đây để Khách vãng lai xem lại đơn hàng của họ
     const PLACEHOLDER_IMG = 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=800&auto=format&fit=crop';
 
-    // Dữ liệu Tỉnh/Thành phố -> Quận/Huyện -> Phường/Xã cho Dropdown phân cấp
-    const PROVINCES_DATA = {
-        "HCM": {
-            name: "Thành phố Hồ Chí Minh",
-            districts: {
-                "Q1": {
-                    name: "Quận 1",
-                    wards: ["Phường Bến Nghé", "Phường Bến Thành", "Phường Đa Kao", "Phường Tân Định"]
-                },
-                "Q7": {
-                    name: "Quận 7",
-                    wards: ["Phường Tân Phong", "Phường Phú Mỹ", "Phường Tân Kiểng", "Phường Tân Thuận Đông"]
-                },
-                "BT": {
-                    name: "Quận Bình Thạnh",
-                    wards: ["Phường 25", "Phường 26", "Phường 15", "Phường 27"]
-                }
-            }
-        },
-        "HN": {
-            name: "Thành phố Hà Nội",
-            districts: {
-                "HK": {
-                    name: "Quận Hoàn Kiếm",
-                    wards: ["Phường Hàng Trống", "Phường Hàng Bạc", "Phường Hàng Bông", "Phường Tràng Tiền"]
-                },
-                "CG": {
-                    name: "Quận Cầu Giấy",
-                    wards: ["Phường Dịch Vọng", "Phường Mai Dịch", "Phường Quan Hoa", "Phường Nghĩa Tân"]
-                },
-                "TX": {
-                    name: "Quận Thanh Xuân",
-                    wards: ["Phường Khương Mai", "Phường Thanh Xuân Bắc", "Phường Thượng Đình", "Phường Nhân Chính"]
-                }
-            }
-        },
-        "DN": {
-            name: "Thành phố Đà Nẵng",
-            districts: {
-                "HC": {
-                    name: "Quận Hải Châu",
-                    wards: ["Phường Thạch Thang", "Phường Hòa Cường Bắc", "Phường Phước Ninh", "Phường Hải Châu I"]
-                },
-                "TK": {
-                    name: "Quận Thanh Khê",
-                    wards: ["Phường Vĩnh Trung", "Phường Thạc Gián", "Phường Chính Gián", "Phường Tân Chính"]
-                }
-            }
-        }
-    };
+    // Dữ liệu Tỉnh/Thành phố -> Quận/Huyện -> Phường/Xã được tải từ Region API (/api/regions/...)
 
     // Danh sách sản phẩm gợi ý bán chéo (Cross-selling)
     const SUGGESTED_PRODUCTS = [
@@ -512,7 +463,7 @@
         `;
     }
 
-    // Xử lý logic chọn địa chỉ phân cấp
+    // Xử lý logic chọn địa chỉ phân cấp — gọi Region API
     function initAddressDropdowns() {
         const provSelect = document.getElementById('checkoutProvince');
         const distSelect = document.getElementById('checkoutDistrict');
@@ -520,12 +471,21 @@
 
         if (!provSelect) return;
 
-        // Clear existing
-        provSelect.innerHTML = '<option value="">Chọn Tỉnh/Thành phố</option>';
-        Object.keys(PROVINCES_DATA).forEach(code => {
-            provSelect.innerHTML += `<option value="${code}">${PROVINCES_DATA[code].name}</option>`;
-        });
+        // Tải danh sách Tỉnh/Thành phố từ API
+        provSelect.innerHTML = '<option value="">Đang tải...</option>';
+        fetch('/api/regions/provinces')
+            .then(res => res.json())
+            .then(provinces => {
+                provSelect.innerHTML = '<option value="">Chọn Tỉnh/Thành phố</option>';
+                provinces.forEach(p => {
+                    provSelect.innerHTML += `<option value="${p.code}">${p.name}</option>`;
+                });
+            })
+            .catch(() => {
+                provSelect.innerHTML = '<option value="">Lỗi tải dữ liệu</option>';
+            });
 
+        // Khi chọn Tỉnh/Thành phố -> tải Quận/Huyện từ API
         provSelect.onchange = function () {
             distSelect.innerHTML = '<option value="">Chọn Quận/Huyện</option>';
             wardSelect.innerHTML = '<option value="">Chọn Phường/Xã</option>';
@@ -533,28 +493,45 @@
             wardSelect.disabled = true;
 
             const provCode = provSelect.value;
-            if (provCode && PROVINCES_DATA[provCode]) {
-                const districts = PROVINCES_DATA[provCode].districts;
-                Object.keys(districts).forEach(dCode => {
-                    distSelect.innerHTML += `<option value="${dCode}">${districts[dCode].name}</option>`;
+            if (!provCode) return;
+
+            distSelect.innerHTML = '<option value="">Đang tải...</option>';
+            fetch(`/api/regions/districts?province=${encodeURIComponent(provCode)}`)
+                .then(res => res.json())
+                .then(districts => {
+                    distSelect.innerHTML = '<option value="">Chọn Quận/Huyện</option>';
+                    districts.forEach(d => {
+                        distSelect.innerHTML += `<option value="${d.code}">${d.name}</option>`;
+                    });
+                    distSelect.disabled = false;
+                })
+                .catch(() => {
+                    distSelect.innerHTML = '<option value="">Lỗi tải dữ liệu</option>';
                 });
-                distSelect.disabled = false;
-            }
         };
 
+        // Khi chọn Quận/Huyện -> tải Phường/Xã từ API
         distSelect.onchange = function () {
             wardSelect.innerHTML = '<option value="">Chọn Phường/Xã</option>';
             wardSelect.disabled = true;
 
             const provCode = provSelect.value;
             const distCode = distSelect.value;
-            if (provCode && distCode && PROVINCES_DATA[provCode]?.districts[distCode]) {
-                const wards = PROVINCES_DATA[provCode].districts[distCode].wards;
-                wards.forEach(wName => {
-                    wardSelect.innerHTML += `<option value="${wName}">${wName}</option>`;
+            if (!provCode || !distCode) return;
+
+            wardSelect.innerHTML = '<option value="">Đang tải...</option>';
+            fetch(`/api/regions/wards?province=${encodeURIComponent(provCode)}&district=${encodeURIComponent(distCode)}`)
+                .then(res => res.json())
+                .then(wards => {
+                    wardSelect.innerHTML = '<option value="">Chọn Phường/Xã</option>';
+                    wards.forEach(wName => {
+                        wardSelect.innerHTML += `<option value="${wName}">${wName}</option>`;
+                    });
+                    wardSelect.disabled = false;
+                })
+                .catch(() => {
+                    wardSelect.innerHTML = '<option value="">Lỗi tải dữ liệu</option>';
                 });
-                wardSelect.disabled = false;
-            }
         };
     }
 

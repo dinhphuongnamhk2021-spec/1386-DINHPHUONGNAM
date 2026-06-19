@@ -1,0 +1,49 @@
+{
+  "HCM": {
+    "name": "Thành phố Hồ Chí Minh",
+    "districts": {
+      "Q1": {
+        "name": "Quận 1",
+        "wards": ["Phường Bến Nghé", "Phường Bến Thành", "Phường Đa Kao", "Phường Tân Định"]
+      },
+      "Q7": {
+        "name": "Quận 7",
+        "wards": ["Phường Tân Phong", "Phường Phú Mỹ", "Phường Tân Kiểng", "Phường Tân Thuận Đông"]
+      },
+      "BT": {
+        "name": "Quận Bình Thạnh",
+        "wards": ["Phường 25", "Phường 26", "Phường 15", "Phường 27"]
+      }
+    }
+  },
+  "HN": {
+    "name": "Thành phố Hà Nội",
+    "districts": {
+      "HK": {
+        "name": "Quận Hoàn Kiếm",
+        "wards": ["Phường Hàng Trống", "Phường Hàng Bạc", "Phường Hàng Bông", "Phường Tràng Tiền"]
+      },
+      "CG": {
+        "name": "Quận Cầu Giấy",
+        "wards": ["Phường Dịch Vọng", "Phường Mai Dịch", "Phường Quan Hoa", "Phường Nghĩa Tân"]
+      },
+      "TX": {
+        "name": "Quận Thanh Xuân",
+        "wards": ["Phường Khương Mai", "Phường Thanh Xuân Bắc", "Phường Thượng Đình", "Phường Nhân Chính"]
+      }
+    }
+  },
+  "DN": {
+    "name": "Thành phố Đà Nẵng",
+    "districts": {
+      "HC": {
+        "name": "Quận Hải Châu",
+        "wards": ["Phường Thạch Thang", "Phường Hòa Cường Bắc", "Phường Phước Ninh", "Phường Hải Châu I"]
+      },
+      "TK": {
+        "name": "Quận Thanh Khê",
+        "wards": ["Phường Vĩnh Trung", "Phường Thạc Gián", "Phường Chính Gián", "Phường Tân Chính"]
+      }
+    }
+  }
+}

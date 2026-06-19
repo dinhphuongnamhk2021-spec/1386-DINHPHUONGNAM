@@ -5,11 +5,26 @@ using webanhang.Models;
 using webanhang.Repositories;
 using webanhang.Hubs;
 
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 builder.Services.AddSignalR();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(c => {
+    c.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo {
+        Title = "WebAnHang API",
+        Version = "v1",
+        Description = "API cho quản lý sản phẩm, danh mục, voucher và đơn hàng"
+    });
+    // Enable XML comments if available
+    var xmlFile = System.AppDomain.CurrentDomain.BaseDirectory + "WebAnHang.xml";
+    if (System.IO.File.Exists(xmlFile))
+    {
+        c.IncludeXmlComments(xmlFile);
+    }
+});
 
 // Cấu hình DbContext sử dụng SQL Server
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
@@ -46,6 +61,14 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
+
+app.UseSwagger();
+app.UseSwaggerUI(c => {
+    c.SwaggerEndpoint("/swagger/v1/swagger.json", "WebAnHang API V1");
+    c.RoutePrefix = "swagger"; // URL: /swagger
+    // Custom UI options (dark theme, custom CSS)
+    c.InjectStylesheet("/swagger/custom.css");
+});
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
