@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using System.Threading.Tasks;
 using System.Collections.Generic;
 using System.Linq;
@@ -14,11 +16,15 @@ namespace webanhang.Controllers
     {
         private readonly IProductRepository _productRepository;
         private readonly ICategoryRepository _categoryRepository;
+        private readonly ApplicationDbContext _db;
+        private readonly UserManager<ApplicationUser> _userManager;
 
-        public ProductApiController(IProductRepository productRepository, ICategoryRepository categoryRepository)
+        public ProductApiController(IProductRepository productRepository, ICategoryRepository categoryRepository, ApplicationDbContext db, UserManager<ApplicationUser> userManager)
         {
             _productRepository = productRepository;
             _categoryRepository = categoryRepository;
+            _db = db;
+            _userManager = userManager;
         }
 
         // GET: api/products
@@ -177,5 +183,58 @@ namespace webanhang.Controllers
             await _productRepository.DeleteAsync(id);
             return Ok(new { message = "Xóa sản phẩm thành công." });
         }
+
+        // POST: api/products/{id}/reviews
+        [HttpPost("{id:int}/reviews")]
+        public async Task<IActionResult> AddReview(int id, [FromBody] AddReviewDto dto)
+        {
+            if (dto == null || dto.Rating < 1 || dto.Rating > 5 || string.IsNullOrWhiteSpace(dto.Comment))
+                return BadRequest(new { success = false, message = "Dữ liệu đánh giá không hợp lệ." });
+
+            var product = await _db.Products.FindAsync(id);
+            if (product == null)
+                return NotFound(new { success = false, message = "Không tìm thấy sản phẩm." });
+
+            string customerName = dto.CustomerName?.Trim() ?? "Khách hàng";
+            if (User.Identity?.IsAuthenticated == true)
+            {
+                var user = await _userManager.GetUserAsync(User);
+                if (user != null)
+                    customerName = user.FullName;
+            }
+
+            var review = new Review
+            {
+                ProductId = id,
+                CustomerName = customerName,
+                Rating = dto.Rating,
+                Comment = dto.Comment.Trim(),
+                CreatedAt = DateTime.Now
+            };
+
+            _db.Set<Review>().Add(review);
+            await _db.SaveChangesAsync();
+
+            return Ok(new { success = true, message = "Cảm ơn bạn đã đánh giá!", customerName = customerName });
+        }
+
+        // GET: api/products/{id}/reviews
+        [HttpGet("{id:int}/reviews")]
+        public async Task<IActionResult> GetReviews(int id)
+        {
+            var reviews = await _db.Set<Review>()
+                .Where(r => r.ProductId == id)
+                .OrderByDescending(r => r.CreatedAt)
+                .Select(r => new { r.Id, r.CustomerName, r.Rating, r.Comment, CreatedAt = r.CreatedAt.ToString("dd/MM/yyyy") })
+                .ToListAsync();
+            return Ok(reviews);
+        }
+    }
+
+    public class AddReviewDto
+    {
+        public string? CustomerName { get; set; }
+        public int Rating { get; set; }
+        public string Comment { get; set; } = string.Empty;
     }
 }

@@ -15,6 +15,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
 </head>
 <body>
+    <div class="layout-wrapper">
 
     <header>
         <nav class="navbar navbar-expand-md navbar-premium">
@@ -48,9 +49,8 @@
                     </a>
                     @if (User.IsInRole(webanhang.Models.SD.Role_Admin))
                     {
-                        <a class="nav-link-premium" asp-area="Admin" asp-controller="OrderAdmin" asp-action="Index">
-                            <i class="bi bi-speedometer2"></i> Quản trị Đơn
-                        </a>
+                        <a class="nav-link-premium" asp-area="Admin" asp-controller="OrderAdmin" asp-action="Index">Quản trị Đơn</a>
+                        <a class="nav-link-premium" asp-area="Admin" asp-controller="Settings" asp-action="PaymentQr">Cấu hình QR</a>
                     }
                 </div>
 
@@ -61,6 +61,9 @@
                     <button id="chatNavBtn" class="chat-nav-btn ms-1" onclick="openChatModalFromNav()" title="Tin nhắn">
                         <i class="bi bi-chat-dots" style="font-size:1.3rem"></i>
                         <span id="chatBadge"></span>
+                    </button>
+                    <button id="themeToggle" class="btn btn-sm ms-1" title="Chế độ tối">
+                        <i class="bi bi-moon"></i>
                     </button>
                 }
 
@@ -140,13 +143,15 @@
             </div>
         </div>
     </header>
-
-    <main class="main-content">
-        <div class="container">
+        <!-- Hero Section Placeholder -->
+        <section class="hero-section">
+            <!-- Carousel or banner can be added here -->
+        </section>
+        <div class="content-wrapper">
             @RenderBody()
         </div>
-    </main>
 
+    <!-- Removed original main wrapper, content now inside content-wrapper -->
     <footer class="footer-premium">
         <div class="container">
             <div class="footer-grid">
@@ -216,6 +221,7 @@
         </script>
     }
 
-    @await RenderSectionAsync("Scripts", required: false)
+    <script src="~/js/theme.js"></script>
+        @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

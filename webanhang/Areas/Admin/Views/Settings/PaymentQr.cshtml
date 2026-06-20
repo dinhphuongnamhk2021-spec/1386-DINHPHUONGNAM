@@ -1,0 +1,13 @@
+@model webanhang.Areas.Admin.Controllers.PaymentQrViewModel
+@{ ViewData["Title"] = "Cấu hình QR Thanh toán"; }
+<h2 class="mt-4">Cấu hình QR Thanh toán</h2>
+<form asp-action="PaymentQr" method="post" class="row g-3 mt-2">
+    <div class="col-12">
+        <label asp-for="QrUrl" class="form-label">URL QR Code</label>
+        <input asp-for="QrUrl" class="form-control" placeholder="https://example.com/qr.png" />
+        <span asp-validation-for="QrUrl" class="text-danger"></span>
+    </div>
+    <div class="col-12">
+        <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+    </div>
+</form>

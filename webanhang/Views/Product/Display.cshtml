@@ -138,7 +138,67 @@
         <h3><i class="bi bi-card-text"></i> Mô tả sản phẩm</h3>
         <p class="product-detail-desc">@Model.Description</p>
     </div>
+
+    <hr class="detail-divider" />
+
+    <!-- REVIEWS SECTION -->
+    <div class="detail-reviews">
+        <h3><i class="bi bi-star-fill text-warning"></i> Đánh giá của khách hàng</h3>
+        <div id="reviewsList" class="reviews-list mb-4">
+            <div class="text-muted small text-center py-3">Đang tải đánh giá...</div>
+        </div>
+
+        <!-- Review Form -->
+        <div class="glass-panel p-4 mt-3">
+            <h5 style="color:#fff;margin-bottom:16px;"><i class="bi bi-pencil-square text-primary"></i> Gửi đánh giá của bạn</h5>
+            <div id="reviewForm">
+                @if (!User.Identity!.IsAuthenticated)
+                {
+                    <div class="form-group-premium mb-3">
+                        <label class="form-label-premium">Tên của bạn</label>
+                        <input type="text" id="reviewName" class="form-control form-control-premium" placeholder="Nguyễn Văn A" maxlength="100" />
+                    </div>
+                }
+                <div class="form-group-premium mb-3">
+                    <label class="form-label-premium">Xếp hạng</label>
+                    <div class="star-rating-input" id="starRatingInput">
+                        <i class="bi bi-star star-input" data-val="1"></i>
+                        <i class="bi bi-star star-input" data-val="2"></i>
+                        <i class="bi bi-star star-input" data-val="3"></i>
+                        <i class="bi bi-star star-input" data-val="4"></i>
+                        <i class="bi bi-star star-input" data-val="5"></i>
+                    </div>
+                </div>
+                <div class="form-group-premium mb-3">
+                    <label class="form-label-premium">Nhận xét</label>
+                    <textarea id="reviewComment" class="form-control form-control-premium" rows="3" placeholder="Chia sẻ trải nghiệm của bạn về sản phẩm..." maxlength="500"></textarea>
+                </div>
+                <button type="button" id="btnSubmitReview" class="btn-premium btn-premium-primary">
+                    <i class="bi bi-send"></i> Gửi đánh giá
+                </button>
+                <div id="reviewMsg" class="small mt-2 d-none"></div>
+            </div>
+        </div>
+    </div>
 </div>
+
+<style>
+.reviews-list { display: flex; flex-direction: column; gap: 14px; }
+.review-item {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 10px;
+    padding: 16px;
+}
+.review-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.review-name { font-weight: 600; color: #fff; font-size: 14px; }
+.review-stars { color: #FFC400; font-size: 13px; }
+.review-date { color: #8892a4; font-size: 11px; }
+.review-comment { color: #cdd5e0; font-size: 14px; line-height: 1.5; }
+.star-rating-input { display: flex; gap: 6px; }
+.star-input { font-size: 28px; color: #8892a4; cursor: pointer; transition: color 0.15s; }
+.star-input.active, .star-input:hover { color: #FFC400; }
+</style>
 
 @section Scripts {
     <script>
