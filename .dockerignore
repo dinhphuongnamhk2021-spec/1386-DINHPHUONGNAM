@@ -1,0 +1,8 @@
+**/.dockerignore
+**/.git
+**/.vs
+**/bin
+**/obj
+**/node_modules
+**/.gemini
+**/Migrations

@@ -26,9 +26,22 @@ builder.Services.AddSwaggerGen(c => {
     }
 });
 
-// Cấu hình DbContext sử dụng SQL Server
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+// Cấu hình DbContext: PostgreSQL trên cloud (Render), SQL Server local
+var databaseUrl = Environment.GetEnvironmentVariable("DATABASE_URL");
+if (!string.IsNullOrEmpty(databaseUrl))
+{
+    // Render cung cấp DATABASE_URL dạng postgres://user:pass@host:port/db
+    var uri = new Uri(databaseUrl);
+    var userInfo = uri.UserInfo.Split(':');
+    var npgsqlConn = $"Host={uri.Host};Port={uri.Port};Database={uri.AbsolutePath.TrimStart('/')};Username={userInfo[0]};Password={userInfo[1]};SSL Mode=Require;Trust Server Certificate=true";
+    builder.Services.AddDbContext<ApplicationDbContext>(options =>
+        options.UseNpgsql(npgsqlConn));
+}
+else
+{
+    builder.Services.AddDbContext<ApplicationDbContext>(options =>
+        options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+}
 
 // Cấu hình Identity
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
@@ -51,6 +64,12 @@ builder.Services.AddAuthorization(options =>
 var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
+    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DATABASE_URL")))
+    {
+        // Tự tạo schema trên PostgreSQL (cloud)
+        db.Database.EnsureCreated();
+    }
     await DbInitializer.InitializeAsync(scope.ServiceProvider);
 }
 
@@ -70,7 +89,10 @@ app.UseSwaggerUI(c => {
     c.InjectStylesheet("/swagger/custom.css");
 });
 
-app.UseHttpsRedirection();
+if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DATABASE_URL")))
+{
+    app.UseHttpsRedirection();
+}
 app.UseStaticFiles();
 app.UseRouting();
 

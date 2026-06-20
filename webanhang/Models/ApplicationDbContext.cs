@@ -54,7 +54,7 @@ namespace webanhang.Models
             // Configure Product entity
             modelBuilder.Entity<Product>()
                 .Property(p => p.Price)
-                .HasColumnType("decimal(18,2)");
+                .HasColumnType("numeric(18,2)");
 
             // Configure Product-Category relationship
             modelBuilder.Entity<Product>()
